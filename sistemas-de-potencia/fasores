@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fasores e Números Complexos | Sistemas de Potência</title>
+<style>
+:root{--navy:#12304a;--blue:#1769aa;--pale:#edf4f9;--ink:#1d2935;--muted:#617181;--line:#d6e0e8;--green:#18794e;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:white;padding:25px 18px}
+.header-inner,main{max-width:900px;margin:auto}
+header h1{margin:0 0 5px;font-size:clamp(1.4rem,4vw,2rem)}
+header p{margin:0;color:#d7e5ef}
+main{padding:22px 16px 45px}
+.panel,.question-card,.report{background:white;border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:17px;box-shadow:0 2px 8px #102a3a0a}
+label{display:block;font-weight:700;margin-bottom:7px}
+input[type=text]{width:100%;max-width:420px;padding:12px;border:1px solid #aebdca;border-radius:8px;font-size:16px}
+.progress-row{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.92rem;margin-bottom:8px}
+.progress{height:9px;background:#e4ebf0;border-radius:20px;overflow:hidden}
+.progress>div{height:100%;width:0;background:var(--blue);transition:width .2s}
+.question-top{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.9rem}
+.tag{background:var(--pale);color:var(--navy);padding:4px 9px;border-radius:20px;font-size:.8rem;font-weight:700}
+h2{font-size:1.2rem;line-height:1.4;margin:14px 0}
+.options{display:grid;gap:10px;margin-top:18px}
+.option{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:12px;cursor:pointer;background:white;transition:.15s}
+.option:hover{border-color:var(--blue);background:#f8fbfd}
+.option input{margin-top:5px;accent-color:var(--blue);transform:scale(1.1)}
+.option.disabled{cursor:default}
+.option.correct{border-color:var(--green);background:#effaf4}
+.option.incorrect{border-color:var(--red);background:#fff3f2}
+.feedback{display:none;margin-top:17px;padding:14px;border-radius:9px}
+.feedback.show{display:block}
+.feedback.good{background:#effaf4;border-left:4px solid var(--green)}
+.feedback.bad{background:#fff4f2;border-left:4px solid var(--red)}
+.feedback strong{display:block;margin-bottom:5px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:11px 17px;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--blue);color:white}
+.secondary{background:#e8eef3;color:var(--navy)}
+.success{background:var(--green);color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{background:var(--pale);padding:13px;border-radius:9px;text-align:center}
+.stat b{display:block;font-size:1.5rem;color:var(--navy)}
+.result-list{padding-left:22px}
+.result-list li{margin:10px 0}
+.correct-text{color:var(--green);font-weight:700}
+.wrong-text{color:var(--red);font-weight:700}
+.hidden{display:none!important}
+.note{font-size:.9rem;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 15px 25px}
+@media(max-width:560px){
+ .panel,.question-card,.report{padding:15px}
+ .stats{grid-template-columns:1fr 1fr}
+ .nav button{flex:1}
+}
+@media print{
+ body{background:white}
+ .no-print,header{display:none!important}
+ main{padding:0}
+ .panel,.report{box-shadow:none;border:0}
+ .report{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="header-inner">
+  <h1>Fasores e Números Complexos</h1>
+  <p>Sistemas de Potência · Exercícios de fixação</p>
+ </div>
+</header>
+
+<main>
+
+<section class="panel">
+ <label for="student">Nome do aluno</label>
+ <input id="student" type="text" placeholder="Digite seu nome" autocomplete="name">
+ <p class="note">
+  Responda às oito questões. Você poderá navegar livremente entre elas.
+  Depois de selecionar uma alternativa, sua resposta ficará registrada
+  e não poderá ser alterada.
+ </p>
+</section>
+
+<section class="panel no-print">
+ <div class="progress-row">
+  <span id="progressText">Questão 1 de 8</span>
+  <span id="answeredText">0 de 8 respondidas</span>
+ </div>
+ <div class="progress"><div id="progressBar"></div></div>
+</section>
+
+<section id="quiz" class="question-card">
+ <div class="question-top">
+  <span id="qNumber"></span>
+  <span id="qTag" class="tag"></span>
+ </div>
+ <h2 id="qText"></h2>
+ <div id="options" class="options"></div>
+ <div id="feedback" class="feedback" aria-live="polite"></div>
+ <div class="nav no-print">
+  <button id="prevBtn" class="secondary" type="button">← Anterior</button>
+  <button id="nextBtn" class="primary" type="button">Próxima →</button>
+ </div>
+</section>
+
+<section class="panel no-print">
+ <div id="questionNav" style="display:flex;gap:8px;flex-wrap:wrap" aria-label="Navegar pelas questões"></div>
+ <p class="note" style="margin-bottom:0">
+  Verde: resposta correta. Vermelho: resposta incorreta. Azul: questão atual.
+ </p>
+</section>
+
+<section id="finishPanel" class="panel no-print">
+ <strong>Finalização</strong>
+ <p class="note" id="finishMessage">
+  Responda a todas as questões para liberar o relatório final.
+ </p>
+ <button id="finishBtn" class="success" type="button" disabled>
+  Gerar relatório final
+ </button>
+</section>
+
+<section id="report" class="report hidden">
+ <h2>Relatório de desempenho</h2>
+ <p id="reportStudent"></p>
+
+ <div class="stats">
+  <div class="stat"><b id="score">0/8</b><span>Acertos</span></div>
+  <div class="stat"><b id="errors">0</b><span>Erros</span></div>
+  <div class="stat"><b id="percentage">0%</b><span>Aproveitamento</span></div>
+ </div>
+
+ <h3>Resultado por questão</h3>
+ <ol id="resultList" class="result-list"></ol>
+
+ <div class="nav no-print">
+  <button id="whatsappBtn" class="success" type="button">
+   Compartilhar resultado pelo WhatsApp
+  </button>
+  <button id="printBtn" class="secondary" type="button">
+   Imprimir relatório
+  </button>
+ </div>
+
+ <p class="note">
+  O WhatsApp será aberto com a mensagem preenchida. É necessário confirmar o envio.
+ </p>
+</section>
+
+</main>
+
+<footer>Atividade didática de Sistemas de Potência</footer>
+
+<script>
+
+// =====================================================
+// BANCO DE QUESTÕES
+// =====================================================
+
+const rawQuestions = [
+
+{
+ tag:"Conceitual",
+ text:"Por que é possível representar uma tensão senoidal por um número complexo em regime senoidal permanente?",
+ options:[
+  "Porque o número complexo registra o valor eficaz e a fase da senoide, permitindo realizar operações fasoriais sem acompanhar explicitamente a variável tempo.",
+  "Porque toda tensão alternada possui necessariamente uma parte real e uma parte imaginária que variam independentemente no tempo.",
+  "Porque o número complexo transforma qualquer sinal periódico, mesmo com frequências diferentes, em uma constante.",
+  "Porque o módulo do número complexo representa a frequência e o ângulo representa o valor instantâneo da tensão."
+ ],
+ correct:0,
+ explain:"Em regime senoidal permanente e para grandezas de mesma frequência, o fasor reúne o valor eficaz (módulo) e o ângulo de fase. A dependência temporal comum é omitida, e operações com senoides podem ser feitas por operações com números complexos."
+},
+
+{
+ tag:"Fasores",
+ text:"Para v(t) = 311·sen(ωt + 30°) V e i(t) = 14,14·sen(ωt − 20°) A, quais são os fasores eficazes e a relação de fase correta?",
+ options:[
+  "V = 311∠30° V e I = 14,14∠−20° A; a corrente está atrasada 50°.",
+  "V = 220∠30° V e I = 10∠−20° A; a corrente está atrasada 50°.",
+  "V = 220∠−30° V e I = 10∠20° A; a corrente está adiantada 50°.",
+  "V = 220∠30° V e I = 10∠−20° A; a corrente está adiantada 50°."
+ ],
+ correct:1,
+ explain:"Os valores eficazes são 311/√2 ≈ 220 V e 14,14/√2 ≈ 10 A. A defasagem é φ = θV − θI = 30° − (−20°) = 50°. Como a tensão adianta a corrente, a corrente está atrasada 50°."
+},
+
+{
+ tag:"Conversão",
+ text:"Qual alternativa apresenta corretamente as conversões: (a) 12 + j16 para polar; (b) 50∠−60° para retangular; (c) −6 + j8 para polar?",
+ options:[
+  "(a) 20∠53,13°; (b) 25 − j43,30; (c) 10∠126,87°.",
+  "(a) 20∠−53,13°; (b) 25 + j43,30; (c) 10∠−126,87°.",
+  "(a) 28∠53,13°; (b) 43,30 − j25; (c) 14∠126,87°.",
+  "(a) 20∠126,87°; (b) −25 − j43,30; (c) 10∠53,13°."
+ ],
+ correct:0,
+ explain:"Em (a), o módulo é √(12²+16²)=20 e o ângulo é arctan(16/12)=53,13°. Em (b), 50(cos−60° + j sen−60°)=25−j43,30. Em (c), o módulo é 10 e o ponto (−6,8) está no segundo quadrante, com ângulo 126,87°."
+},
+
+{
+ tag:"Operações complexas",
+ text:"Dados A = 4 + j3 e B = 2 − j5, quais são os resultados de A + B, A − B, A·B e A/B, respectivamente?",
+ options:[
+  "6 − j2; 2 + j8; 23 − j14; 0,928∠105,07°.",
+  "6 + j8; 2 − j2; 23 + j14; 0,928∠−105,07°.",
+  "2 − j2; 6 + j8; 8 − j26; 0,928∠53,13°.",
+  "6 − j2; 2 + j8; 26,93∠31,33°; 0,928∠−105,07°."
+ ],
+ correct:0,
+ explain:"Somam-se ou subtraem-se separadamente as partes reais e imaginárias. O produto é (4+j3)(2−j5)=23−j14. Para a divisão, o módulo é |A|/|B|=5/√29≈0,928 e o ângulo é 36,87°−(−68,20°)=105,07°."
+},
+
+{
+ tag:"Circuito RL",
+ text:"Uma tensão de 127∠0° V é aplicada a Z = 6 + j8 Ω. Qual alternativa reúne corretamente a impedância polar, a corrente, a expressão temporal e o tipo de carga?",
+ options:[
+  "Z = 10∠53,13° Ω; I = 12,7∠−53,13° A; i(t)=17,96·sen(ωt−53,13°) A; carga indutiva.",
+  "Z = 10∠−53,13° Ω; I = 12,7∠53,13° A; i(t)=17,96·sen(ωt+53,13°) A; carga capacitiva.",
+  "Z = 14∠53,13° Ω; I = 9,07∠−53,13° A; i(t)=12,83·sen(ωt−53,13°) A; carga indutiva.",
+  "Z = 10∠53,13° Ω; I = 12,7∠53,13° A; i(t)=12,7·sen(ωt+53,13°) A; carga capacitiva."
+ ],
+ correct:0,
+ explain:"|Z|=√(6²+8²)=10 Ω e θZ=arctan(8/6)=53,13°. Logo, I=127∠0°/(10∠53,13°)=12,7∠−53,13° A. O valor de pico é 12,7√2≈17,96 A. A reatância positiva indica comportamento indutivo, com corrente atrasada."
+},
+
+{
+ tag:"Circuito RC série",
+ text:"Um circuito série possui R = 12 Ω e XC = 16 Ω, alimentado por 220∠0° V. Qual alternativa apresenta corretamente Z, I, VR, VC e a soma fasorial?",
+ options:[
+  "Z=12−j16=20∠−53,13° Ω; I=11∠53,13° A; VR=132∠53,13° V; VC=176∠−36,87° V; VR+VC=220∠0° V.",
+  "Z=12+j16=20∠53,13° Ω; I=11∠−53,13° A; VR=132∠−53,13° V; VC=176∠36,87° V; VR+VC=308 V.",
+  "Z=28∠0° Ω; I=7,86∠0° A; VR=94,3 V; VC=125,7 V; VR+VC=220 V.",
+  "Z=12−j16=20∠−53,13° Ω; I=11∠−53,13° A; VR=132∠−53,13° V; VC=176∠−143,13° V; VR+VC=220∠0° V."
+ ],
+ correct:0,
+ explain:"A impedância capacitiva é Z=R−jXC=12−j16=20∠−53,13° Ω. Assim, I=11∠53,13° A. As tensões são VR=132∠53,13° V e VC=176∠−36,87° V. Em retangular, VR=79,2+j105,6 e VC=140,8−j105,6; a soma é 220+j0 V. Somar apenas os módulos (132+176=308 V) não representa a tensão da fonte."
+},
+
+{
+ tag:"Circuito paralelo",
+ text:"Um resistor de 10 Ω e um capacitor com XC = 10 Ω estão em paralelo sob 127∠0° V. Quais são as correntes dos ramos, a corrente total e a impedância equivalente?",
+ options:[
+  "IR=12,7∠0° A; IC=12,7∠90° A; I=17,96∠45° A; Z=7,07∠−45° Ω.",
+  "IR=12,7∠0° A; IC=12,7∠−90° A; I=17,96∠−45° A; Z=7,07∠45° Ω.",
+  "IR=12,7∠0° A; IC=12,7∠90° A; I=25,4∠0° A; Z=5∠0° Ω.",
+  "IR=10∠0° A; IC=10∠90° A; I=14,14∠45° A; Z=8,98∠−45° Ω."
+ ],
+ correct:0,
+ explain:"No resistor, a corrente está em fase com a tensão: IR=127/10=12,7∠0° A. No capacitor, a corrente adianta a tensão em 90°: IC=12,7∠90° A. A soma fasorial é 12,7+j12,7=17,96∠45° A. Portanto, Z=V/I=7,07∠−45° Ω."
+},
+
+{
+ tag:"Desafio · Lei de Kirchhoff",
+ text:"Um circuito série tem R=6 Ω, XL=14 Ω e XC=6 Ω, alimentado por 100∠0° V. Qual alternativa descreve corretamente a corrente, as tensões e a explicação para VL ser maior que a tensão da fonte?",
+ options:[
+  "Z=6+j8=10∠53,13° Ω; I=10∠−53,13° A; VR=60∠−53,13° V; VL=140∠36,87° V; VC=60∠−143,13° V. A soma fasorial é 100∠0° V; VL pode superar a fonte porque a tensão capacitiva se opõe parcialmente à indutiva.",
+  "Z=6+j20=20,88∠73,30° Ω; I=4,79∠−73,30° A; VL=67,1 V. A tensão no indutor não pode superar a fonte.",
+  "Z=6+j8=10∠53,13° Ω; I=10∠53,13° A; VR=60∠53,13° V; VL=140∠143,13° V; VC=60∠−36,87° V. A soma aritmética dos módulos é a tensão da fonte.",
+  "Z=6−j8=10∠−53,13° Ω; I=10∠53,13° A; VR=60∠53,13° V; VL=140∠143,13° V; VC=60∠−36,87° V. A carga é capacitiva e VL é maior por causa da resistência."
+ ],
+ correct:0,
+ explain:"A reatância resultante é XL−XC=8 Ω, então Z=6+j8=10∠53,13° Ω e I=10∠−53,13° A. As tensões fasoriais são VR=60∠−53,13°, VL=140∠36,87° e VC=60∠−143,13° V. Em retangular: (36−j48)+(112+j84)+(−48−j36)=100+j0 V. VL supera a tensão da fonte porque VL e VC têm sentidos fasoriais opostos; a fonte corresponde à soma vetorial, não à soma aritmética dos módulos."
+}
+
+];
+
+// =====================================================
+// EMBARALHAMENTO DAS ALTERNATIVAS
+// =====================================================
+
+// Garante exatamente duas respostas corretas em cada letra.
+// A distribuição das letras também é embaralhada a cada carregamento.
+
+function shuffle(array){
+ for(let i=array.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [array[i],array[j]]=[array[j],array[i]];
+ }
+ return array;
+}
+
+const correctSlots=shuffle([0,0,1,1,2,2,3,3]);
+
+const questions=rawQuestions.map((q,index)=>{
+
+ const options=q.options.map((text,i)=>({
+  text:text,
+  isCorrect:i===q.correct
+ }));
+
+ // Embaralha as quatro alternativas.
+ shuffle(options);
+
+ // Localiza a alternativa correta.
+ const currentCorrect=options.findIndex(o=>o.isCorrect);
+
+ // Define a posição correta previamente sorteada.
+ const desiredPosition=correctSlots[index];
+
+ // Move a alternativa correta para a posição desejada.
+ [options[currentCorrect],options[desiredPosition]]=
+ [options[desiredPosition],options[currentCorrect]];
+
+ return {
+  ...q,
+  options:options.map(o=>o.text),
+  correct:desiredPosition
+ };
+
+});
+
+// =====================================================
+// CONTROLE DA ATIVIDADE
+// =====================================================
+
+let current=0;
+const answers=Array(questions.length).fill(null);
+let reportGenerated=false;
+
+const $=id=>document.getElementById(id);
+
+function render(){
+
+ const q=questions[current];
+ const chosen=answers[current];
+
+ $("qNumber").textContent=`Questão ${current+1} de ${questions.length}`;
+ $("qTag").textContent=q.tag;
+ $("qText").textContent=q.text;
+
+ const answered=answers.filter(x=>x!==null).length;
+
+ $("progressText").textContent=`Questão ${current+1} de ${questions.length}`;
+ $("answeredText").textContent=`${answered} de ${questions.length} respondidas`;
+ $("progressBar").style.width=`${answered/questions.length*100}%`;
+
+ $("options").innerHTML="";
+
+ q.options.forEach((option,i)=>{
+
+  const label=document.createElement("label");
+
+  label.className="option"+(chosen!==null?" disabled":"");
+
+  if(chosen!==null && i===q.correct){
+   label.classList.add("correct");
+  }
+
+  if(chosen===i && chosen!==q.correct){
+   label.classList.add("incorrect");
+  }
+
+  const radio=document.createElement("input");
+
+  radio.type="radio";
+  radio.name="answer";
+  radio.value=i;
+  radio.checked=chosen===i;
+  radio.disabled=chosen!==null;
+
+  radio.addEventListener("change",()=>selectAnswer(i));
+
+  const span=document.createElement("span");
+
+  span.textContent=String.fromCharCode(65+i)+") "+option;
+
+  label.append(radio,span);
+
+  $("options").appendChild(label);
+
+ });
+
+ const fb=$("feedback");
+
+ fb.className="feedback";
+
+ if(chosen!==null){
+
+  const correct=chosen===q.correct;
+
+  fb.classList.add("show",correct?"good":"bad");
+
+  fb.innerHTML=`
+   <strong>${correct?"Resposta correta.":"Resposta incorreta."}</strong>
+   ${q.explain}
+  `;
+
+ }
+
+ $("prevBtn").disabled=current===0;
+ $("nextBtn").disabled=current===questions.length-1;
+
+ $("finishBtn").disabled=answers.some(x=>x===null);
+
+ $("finishMessage").textContent=
+  answers.every(x=>x!==null)
+  ?"Todas as questões foram respondidas. Gere o relatório final."
+  :`Faltam ${answers.filter(x=>x===null).length} questão(ões) para concluir.`;
+
+ renderNav();
+
+}
+
+// =====================================================
+// SELEÇÃO DA RESPOSTA
+// =====================================================
+
+function selectAnswer(i){
+
+ // Impede alteração de resposta já registrada.
+ if(answers[current]!==null)return;
+
+ answers[current]=i;
+
+ render();
+
+}
+
+// =====================================================
+// NAVEGAÇÃO ENTRE QUESTÕES
+// =====================================================
+
+function renderNav(){
+
+ const nav=$("questionNav");
+
+ nav.innerHTML="";
+
+ questions.forEach((q,i)=>{
+
+  const b=document.createElement("button");
+
+  b.type="button";
+  b.className="secondary";
+  b.textContent=String(i+1);
+  b.style.padding="8px 13px";
+
+  if(i===current){
+   b.style.background="#1769aa";
+   b.style.color="#fff";
+  }
+
+  if(answers[i]!==null){
+   b.style.border=
+    answers[i]===q.correct
+    ?"2px solid #18794e"
+    :"2px solid #b42318";
+  }
+
+  b.title=`Ir para a questão ${i+1}`;
+
+  b.addEventListener("click",()=>{
+   current=i;
+   render();
+  });
+
+  nav.appendChild(b);
+
+ });
+
+}
+
+$("prevBtn").addEventListener("click",()=>{
+ if(current>0){
+  current--;
+  render();
+ }
+});
+
+$("nextBtn").addEventListener("click",()=>{
+ if(current<questions.length-1){
+  current++;
+  render();
+ }
+});
+
+// =====================================================
+// GERAÇÃO DO RELATÓRIO
+// =====================================================
+
+$("finishBtn").addEventListener("click",()=>{
+
+ if(answers.some(x=>x===null))return;
+
+ reportGenerated=true;
+
+ const correct=answers.filter(
+  (a,i)=>a===questions[i].correct
+ ).length;
+
+ const name=$("student").value.trim()||"Não informado";
+
+ $("reportStudent").textContent=`Aluno: ${name}`;
+
+ $("score").textContent=`${correct}/${questions.length}`;
+
+ $("errors").textContent=questions.length-correct;
+
+ $("percentage").textContent=
+  `${Math.round(correct/questions.length*100)}%`;
+
+ const list=$("resultList");
+
+ list.innerHTML="";
+
+ questions.forEach((q,i)=>{
+
+  const li=document.createElement("li");
+
+  const ok=answers[i]===q.correct;
+
+  li.innerHTML=`
+   <span class="${ok?"correct-text":"wrong-text"}">
+    ${ok?"Correta":"Incorreta"}
+   </span>
+   — Questão ${i+1}<br>
+   <span class="note">
+    Sua resposta: ${String.fromCharCode(65+answers[i])})
+    ${q.options[answers[i]]}
+   </span><br>
+   <span class="note">
+    Gabarito: ${String.fromCharCode(65+q.correct)}
+   </span>
+  `;
+
+  list.appendChild(li);
+
+ });
+
+ $("report").classList.remove("hidden");
+
+ $("report").scrollIntoView({behavior:"smooth"});
+
+});
+
+// =====================================================
+// COMPARTILHAMENTO PELO WHATSAPP
+// =====================================================
+
+$("whatsappBtn").addEventListener("click",()=>{
+
+ if(!reportGenerated)return;
+
+ const name=$("student").value.trim()||"Não informado";
+
+ const correct=answers.filter(
+  (a,i)=>a===questions[i].correct
+ ).length;
+
+ let msg=
+ `RELATÓRIO — SISTEMAS DE POTÊNCIA
+Atividade: Fasores e Números Complexos
+Aluno: ${name}
+Acertos: ${correct}/${questions.length}
+Erros: ${questions.length-correct}
+Aproveitamento: ${Math.round(correct/questions.length*100)}%
+
+`;
+
+ questions.forEach((q,i)=>{
+
+  const ok=answers[i]===q.correct;
+
+  msg+=
+   `Questão ${i+1}: ${ok?"CORRETA":"INCORRETA"} — marcada ${"ABCD"[answers[i]]}; gabarito ${"ABCD"[q.correct]}.\n`;
+
+ });
+
+ const url=
+  "https://wa.me/5588998588731?text="+encodeURIComponent(msg);
+
+ window.open(url,"_blank");
+
+});
+
+// =====================================================
+// IMPRESSÃO
+// =====================================================
+
+$("printBtn").addEventListener("click",()=>{
+ window.print();
+});
+
+// Inicializa a atividade.
+render();
+
+</script>
+</body>
+</html>
